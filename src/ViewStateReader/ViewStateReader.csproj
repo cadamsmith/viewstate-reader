@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- netstandard2.0 so a .NET Framework 4.8 IHttpModule (a recorder running inside the legacy app) can use it too. -->
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <RootNamespace>ViewStateReader</RootNamespace>
+    <PackageId>ViewStateReader</PackageId>
+    <Description>Safe, read-only decoder for ASP.NET Web Forms ViewState. Reads the ObjectStateFormatter token stream as plain data and never deserializes objects, so it is safe to run on untrusted input.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="ViewStateReader.Tests" />
+  </ItemGroup>
+
+</Project>

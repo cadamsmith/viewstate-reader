@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore ViewStateReader.slnx
+      - name: Build (warnings are errors; netstandard2.0 and net10.0)
+        run: dotnet build ViewStateReader.slnx --configuration Release --no-restore
+      - name: Test
+        run: dotnet test --solution ViewStateReader.slnx --configuration Release --no-build
+      - name: Smoke test (CLI)
+        run: |
+          echo '<input type="hidden" name="__VIEWSTATE" value="/wEPBQVhYmNkZQ9nAgE=" />' \
+            | dotnet run --project src/ViewStateReader.Cli --configuration Release --no-build
+      - name: Pack
+        run: dotnet pack ViewStateReader.slnx --configuration Release --no-build --output artifacts

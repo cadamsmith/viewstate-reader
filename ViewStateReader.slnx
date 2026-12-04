@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ViewStateReader.Cli/ViewStateReader.Cli.csproj" />
+    <Project Path="src/ViewStateReader/ViewStateReader.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ViewStateReader.Tests/ViewStateReader.Tests.csproj" />
+  </Folder>
+</Solution>

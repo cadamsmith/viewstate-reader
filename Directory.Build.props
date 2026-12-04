@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <Version>0.1.0-alpha.1</Version>
+    <Authors>cadamsmith</Authors>
+    <Copyright>Copyright (c) 2026 cadamsmith</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/cadamsmith/viewstate-reader</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/cadamsmith/viewstate-reader</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>aspnet;webforms;viewstate;decoder;migration;security</PackageTags>
+  </PropertyGroup>
+</Project>
