@@ -22,7 +22,8 @@ Console.WriteLine(ViewStateJson.Write(state));
 ```
 
 > **Status: early alpha.** The decoder, page-field lookup, JSON output and CLI work on **unencrypted** ViewState
-> only. Most apps on .NET Framework 4.5 or later encrypt theirs, so it can't read those yet; see
+> only. Most apps on .NET Framework 4.5 or later encrypt theirs; for those, decrypt inside the app first and pass
+> the plain bytes to `ViewStateDecoder.Decode(byte[])`. See
 > [what it reads](#what-it-reads) and the [roadmap](#roadmap).
 
 ## installation
@@ -63,7 +64,7 @@ That includes every project made from the 4.5+ templates. Both test apps tried s
 4.8) are in this mode, and every page captured from one of them was encrypted. Unencrypted ViewState comes from apps
 without that setting, such as apps upgraded from .NET 4.0 or earlier that never added it.
 
-Not yet: decryption (it needs the app's `machineKey`), MAC verification, the 4.5+ event validation store, and the
+Not planned: decryption. Not yet: MAC verification, the 4.5+ event validation store, and the
 .NET 1.x text format.
 The token table and how sure each entry is are in [docs/format.md](docs/format.md).
 
@@ -74,13 +75,14 @@ The token table and how sure each entry is are in [docs/format.md](docs/format.m
 
 ## roadmap
 
-1. Decryption and MAC verification from a supplied `machineKey`, in ASP.NET 4.5 crypto mode (purpose-based key
-   derivation). Without it the library can't read ViewState from most apps still in use.
-2. Check every token against the .NET Framework reference source and against pages from a running Web Forms app
-   with a fixed test `machineKey`, and add those pages as test fixtures.
-3. The event validation store token, so `__EVENTVALIDATION` decodes too.
-4. Optional reading of `BinaryFormatter` payloads with `System.Formats.Nrbf` (still without deserializing).
-5. A structural diff of two decoded states, for comparing a page before and after a change.
+1. Check every token against the .NET Framework reference source and against plain ViewState from a running
+   Web Forms app, decrypted inside the app, and add it as test fixtures.
+2. The event validation store token, so `__EVENTVALIDATION` decodes too.
+3. Optional reading of `BinaryFormatter` payloads with `System.Formats.Nrbf` (still without deserializing).
+4. A structural diff of two decoded states, for comparing a page before and after a change.
+
+Decrypting ViewState offline with a supplied `machineKey` isn't planned. This library decodes the plain bytes; getting
+them is left to code running inside the app, where ASP.NET already holds the keys.
 
 ## build
 
