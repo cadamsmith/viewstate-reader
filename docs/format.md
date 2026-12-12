@@ -61,6 +61,33 @@ been checked against ViewState captured from a running app yet.
 | `0x67` | True | none | RS, PY, OSF |
 | `0x68` | False | none | RS, PY, OSF |
 
+## Page state fields
+
+A page carries its state in hidden inputs. `ViewStateFields.FindStateFields` returns these, the ones a postback must
+send back as they were rendered:
+
+| Field | When the page renders it | Source |
+|---|---|---|
+| `__VIEWSTATE` | Always on a server form, empty when there is no state | `RenderViewStateFields` |
+| `__VIEWSTATE1` … `__VIEWSTATEn` | ViewState longer than `MaxPageStateFieldLength`, split into parts | `RenderViewStateFields` |
+| `__VIEWSTATEFIELDCOUNT` | With the split parts: how many there are, `__VIEWSTATE` included | `RenderViewStateFields`, `RequestViewStateString` |
+| `__VIEWSTATEENCRYPTED` | ViewState is encrypted; the value is empty | `EndFormRenderHiddenFields` |
+| `__EVENTVALIDATION` | Event validation is on and the page registered a value | `ClientScriptManager.SaveEventValidationField` |
+| `__PREVIOUSPAGE` | A control posts to another page (cross-page postback) | `EndFormRenderHiddenFields` |
+
+A split part's name is `__VIEWSTATE` and then the part's number in invariant-culture digits, from 1. The parts are
+joined in number order up to the field count (`RequestViewStateString`), so `FindViewState` joins them that way.
+
+Not state, so left out: `__VIEWSTATEGENERATOR` (a hash of the page's type in hex, used only to choose an error
+message, line 2261), and `__EVENTTARGET`, `__EVENTARGUMENT`, `__LASTFOCUS` and the scroll positions, which the
+browser sets for each postback.
+
+**Source.** [`System.Web/UI/Page.cs`](https://github.com/microsoft/referencesource/blob/4251daa76e0aae7330139978648fc04f5c7b8ccb/System.Web/UI/Page.cs)
+at commit `4251daa`: the names at lines 319–337, `RequestViewStateString` (line 1043), `RenderViewStateFields`
+(2219) and `EndFormRenderHiddenFields` (2421); and
+[`System.Web/UI/ClientScriptManager.cs`](https://github.com/microsoft/referencesource/blob/4251daa76e0aae7330139978648fc04f5c7b8ccb/System.Web/UI/ClientScriptManager.cs)
+`SaveEventValidationField` (line 167). Not yet checked against a captured page.
+
 ## MAC
 
 After the value, the rest of the bytes are the MAC. Its length suggests the algorithm (20 HMACSHA1, 32 HMACSHA256,

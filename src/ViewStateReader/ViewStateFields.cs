@@ -67,6 +67,56 @@ public static class ViewStateFields
     }
 
     /// <summary>
+    /// The page's state fields as raw name/value pairs, in page order: what a postback from this page must carry back.
+    /// They are <c>__VIEWSTATE</c> and its split parts <c>__VIEWSTATE1</c> … <c>__VIEWSTATEn</c>,
+    /// <c>__VIEWSTATEFIELDCOUNT</c>, <c>__VIEWSTATEENCRYPTED</c>, <c>__EVENTVALIDATION</c> and
+    /// <c>__PREVIOUSPAGE</c>, from hidden inputs only. Split parts are not joined (see <see cref="FindViewState"/>
+    /// for that). Values are HTML-decoded, as a browser would post them.
+    /// </summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> FindStateFields(string html)
+    {
+        var fields = new List<KeyValuePair<string, string>>();
+        foreach (var field in FindInputList(html))
+        {
+            if (IsStateField(field.Key))
+            {
+                fields.Add(field);
+            }
+        }
+
+        return fields;
+    }
+
+    private static bool IsStateField(string name)
+    {
+        switch (name)
+        {
+            case "__VIEWSTATE":
+            case "__VIEWSTATEFIELDCOUNT":
+            case "__VIEWSTATEENCRYPTED":
+            case "__EVENTVALIDATION":
+            case "__PREVIOUSPAGE":
+                return true;
+        }
+
+        const string prefix = "__VIEWSTATE"; // a split part: the prefix, then the part's number
+        if (name.Length == prefix.Length || !name.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        for (var i = prefix.Length; i < name.Length; i++)
+        {
+            if (name[i] is < '0' or > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Reads the next <c>&lt;input&gt;</c> tag from <paramref name="position"/>: one pass, no regular expressions, so
     /// it takes time linear in the page whatever the page holds. Attribute values follow HTML: quoted with either
     /// quote (a <c>&gt;</c> inside the quotes does not end the tag) or unquoted up to whitespace or <c>&gt;</c>.
