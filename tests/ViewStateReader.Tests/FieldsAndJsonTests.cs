@@ -79,6 +79,43 @@ public class FieldsAndJsonTests
     }
 
     [Fact]
+    public void Finds_the_state_fields_a_postback_carries()
+    {
+        const string html = """
+            <input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+            <input type="hidden" name="__VIEWSTATEFIELDCOUNT" id="__VIEWSTATEFIELDCOUNT" value="3" />
+            <input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEPBQ" />
+            <input type="hidden" name="__VIEWSTATE1" id="__VIEWSTATE1" value="VhYmNkZQ" />
+            <input type="hidden" name="__VIEWSTATE2" id="__VIEWSTATE2" value="9nAgE=" />
+            <input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="CA0B0334" />
+            <input type="hidden" name="__VIEWSTATEX" value="not a part" />
+            <input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+            <input type="hidden" name="__PREVIOUSPAGE" id="__PREVIOUSPAGE" value="a&amp;b" />
+            <input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="/wFk" />
+            <input type="text" name="__VIEWSTATE3" value="visible: skipped" />
+            <input type="hidden" name="ctl00$Name" value="x" />
+            """;
+
+        ViewStateFields.FindStateFields(html).ShouldBe(
+        [
+            new("__VIEWSTATEFIELDCOUNT", "3"),
+            new("__VIEWSTATE", "/wEPBQ"),
+            new("__VIEWSTATE1", "VhYmNkZQ"),
+            new("__VIEWSTATE2", "9nAgE="),
+            new("__VIEWSTATEENCRYPTED", ""),
+            new("__PREVIOUSPAGE", "a&b"),
+            new("__EVENTVALIDATION", "/wFk"),
+        ]);
+    }
+
+    [Fact]
+    public void A_page_without_state_has_no_state_fields()
+    {
+        ViewStateFields.FindStateFields("""<input type="hidden" name="__RequestVerificationToken" value="t" />""")
+            .ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Writes_json()
     {
         var json = ViewStateJson.Write(ViewStateDecoder.Decode("/wEPBQVhYmNkZQ9nAgE="));
