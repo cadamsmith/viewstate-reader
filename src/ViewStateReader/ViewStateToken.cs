@@ -79,7 +79,10 @@ public enum ViewStateToken : byte
     /// <summary>A string that is also added to the string table.</summary>
     IndexedStringAdd = 0x1E,
 
-    /// <summary>A reference to an earlier <see cref="IndexedStringAdd"/>, by one-byte index.</summary>
+    /// <summary>
+    /// A reference to an earlier <see cref="IndexedStringAdd"/>, by one-byte index into a table of 255 slots that wraps
+    /// back to slot 0 when full.
+    /// </summary>
     IndexedString = 0x1F,
 
     /// <summary>A value written through its <c>TypeConverter</c>: its type, then a string.</summary>
@@ -91,7 +94,10 @@ public enum ViewStateToken : byte
     /// <summary>A type from <c>System.Web</c>, by full name, added to the type table.</summary>
     TypeRefAddLocal = 0x2A,
 
-    /// <summary>A reference to an earlier type, by 7-bit encoded index into the type table.</summary>
+    /// <summary>
+    /// A reference to an earlier type, by 7-bit encoded index into the type table. Indexes 0 to 3 are always
+    /// <c>object</c>, <c>int</c>, <c>string</c> and <c>bool</c>, which are never written out.
+    /// </summary>
     TypeRef = 0x2B,
 
     /// <summary>

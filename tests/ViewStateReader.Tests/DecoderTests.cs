@@ -61,7 +61,7 @@ public class DecoderTests
             .Token(ViewStateToken.IndexedString).Byte(0)
             .Token(ViewStateToken.Pair)
             .Token(ViewStateToken.IntEnum).TypeAdd("System.Web.UI.WebControls.TextBoxMode, System.Web").Int7(2)
-            .Token(ViewStateToken.IntEnum).TypeRef(0).Int7(1)
+            .Token(ViewStateToken.IntEnum).TypeRef(4).Int7(1) // indexes 0-3 are the four known types
             .ToArray();
 
         var root = ViewStateDecoder.Decode(bytes).Root;
@@ -74,6 +74,60 @@ public class DecoderTests
         pair.Items[0]!.Value.ShouldBe(2);
         pair.Items[1]!.TypeName.ShouldBe("System.Web.UI.WebControls.TextBoxMode, System.Web");
         pair.Items[1]!.Value.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(0, "System.Object")]
+    [InlineData(1, "System.Int32")]
+    [InlineData(2, "System.String")]
+    [InlineData(3, "System.Boolean")]
+    public void The_type_table_starts_with_four_known_types(int index, string name)
+    {
+        // ObjectStateFormatter seeds its type table with object, int, string and bool and never writes them out, so
+        // an object[] is written as Array + TypeRef 0 with no type added first.
+        var bytes = new StateBuilder().Token(ViewStateToken.Array).TypeRef(index).Int7(1).Token(ViewStateToken.Null).ToArray();
+
+        ViewStateDecoder.Decode(bytes).Root.TypeName.ShouldBe(name);
+    }
+
+    [Fact]
+    public void A_type_reference_past_the_table_is_rejected()
+    {
+        var bytes = new StateBuilder().Token(ViewStateToken.Type).TypeRef(4).ToArray();
+
+        Should.Throw<ViewStateFormatException>(() => ViewStateDecoder.Decode(bytes)).Message.ShouldContain("never added");
+    }
+
+    [Fact]
+    public void The_string_table_wraps_after_255_entries()
+    {
+        var builder = new StateBuilder().Token(ViewStateToken.ArrayList).Int7(258);
+        for (var i = 0; i < 256; i++)
+        {
+            builder.Token(ViewStateToken.IndexedStringAdd).RawString("s" + i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        builder.Token(ViewStateToken.IndexedString).Byte(0); // overwritten by the 256th string
+        builder.Token(ViewStateToken.IndexedString).Byte(1); // still the second
+
+        var items = ViewStateDecoder.Decode(builder.ToArray()).Root.Items;
+
+        items[256]!.Value.ShouldBe("s255");
+        items[257]!.Value.ShouldBe("s1");
+    }
+
+    [Fact]
+    public void Indexed_string_255_is_outside_the_table()
+    {
+        var builder = new StateBuilder().Token(ViewStateToken.ArrayList).Int7(256);
+        for (var i = 0; i < 255; i++)
+        {
+            builder.Token(ViewStateToken.IndexedStringAdd).RawString("x");
+        }
+
+        builder.Token(ViewStateToken.IndexedString).Byte(255);
+
+        Should.Throw<ViewStateFormatException>(() => ViewStateDecoder.Decode(builder.ToArray()));
     }
 
     [Fact]

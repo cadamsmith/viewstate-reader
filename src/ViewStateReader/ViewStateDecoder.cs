@@ -113,8 +113,15 @@ public static class ViewStateDecoder
 
     private sealed class Reader(byte[] bytes, int position, ViewStateDecoderOptions options)
     {
-        private readonly List<string> _strings = [];
-        private readonly List<string> _types = [];
+        // ObjectStateFormatter.InitializeDeserializer: the string table is a ring of 255 slots that wraps back to
+        // slot 0, and the type table starts with four known types at indexes 0-3 (KnownTypes). The writer never
+        // puts those four on the wire; the names below are ours.
+        private const int StringTableSize = byte.MaxValue;
+        private static readonly string[] KnownTypes = ["System.Object", "System.Int32", "System.String", "System.Boolean"];
+
+        private readonly string?[] _strings = new string?[StringTableSize];
+        private readonly List<string> _types = [.. KnownTypes];
+        private int _stringCount;
         private int _nodes;
 
         public int Position => position;
@@ -212,19 +219,24 @@ public static class ViewStateDecoder
                 case ViewStateToken.IndexedStringAdd:
                 {
                     var value = ReadString();
-                    _strings.Add(value);
+                    if (_stringCount == StringTableSize)
+                    {
+                        _stringCount = 0; // wraps around, overwriting the oldest entries
+                    }
+
+                    _strings[_stringCount++] = value;
                     return new(token, offset, value);
                 }
 
                 case ViewStateToken.IndexedString:
                 {
                     int index = ReadByte();
-                    if (index >= _strings.Count)
+                    if (index >= StringTableSize || _strings[index] is not { } indexed)
                     {
                         throw Error($"Indexed string {index.ToString(CultureInfo.InvariantCulture)} was never added");
                     }
 
-                    return new(token, offset, _strings[index]);
+                    return new(token, offset, indexed);
                 }
 
                 case ViewStateToken.StringFormatted:

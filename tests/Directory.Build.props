@@ -1,7 +1,13 @@
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <!--
+      net48 runs the decoder on .NET Framework through its netstandard2.0 build, and checks it against bytes from the
+      real ObjectStateFormatter. It only runs on Windows; elsewhere pass -p:IncludeNetFramework=true to compile it.
+    -->
+    <IncludeNetFramework Condition="'$(IncludeNetFramework)' == '' and '$(OS)' == 'Windows_NT'">true</IncludeNetFramework>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(IncludeNetFramework)' == 'true'">net10.0;net48</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -11,5 +17,10 @@
     <PackageReference Include="xunit.v3" />
     <Using Include="Shouldly" />
     <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Drawing" />
   </ItemGroup>
 </Project>
