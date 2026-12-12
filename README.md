@@ -28,7 +28,14 @@ Console.WriteLine(ViewStateJson.Write(state));
 
 ## installation
 
-Not on NuGet yet. Build from source:
+Prerelease packages on NuGet:
+
+```sh
+dotnet add package ViewStateReader --prerelease          # the library
+dotnet tool install -g ViewStateReader.Tool --prerelease # the viewstate command
+```
+
+Or from source:
 
 ```sh
 git clone https://github.com/cadamsmith/viewstate-reader
@@ -75,8 +82,9 @@ The token table and how sure each entry is are in [docs/format.md](docs/format.m
 
 ## roadmap
 
-1. Check every token against the .NET Framework reference source and against plain ViewState from a running
-   Web Forms app, decrypted inside the app, and add it as test fixtures.
+1. Check the decoder against plain ViewState captured from a running Web Forms app, decrypted inside the app, and
+   add it as test fixtures. Every token has been checked against the .NET Framework reference source, and the
+   `net48` tests decode bytes from the real `ObjectStateFormatter`; no captured page is tested yet.
 2. The event validation store token, so `__EVENTVALIDATION` decodes too.
 3. Optional reading of `BinaryFormatter` payloads with `System.Formats.Nrbf` (still without deserializing).
 4. A structural diff of two decoded states, for comparing a page before and after a change.
