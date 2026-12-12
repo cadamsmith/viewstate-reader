@@ -2,11 +2,14 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
+  <ItemGroup Label="Build">
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Tests">
+    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <!-- Tests only (net48 has no System.Text.Json built in). The library has no package dependencies. -->
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

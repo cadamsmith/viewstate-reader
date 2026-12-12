@@ -1,0 +1,87 @@
+name: Release
+
+# Push a tag such as v0.1.0-alpha.1 to publish that version of both packages to nuget.org.
+#
+# Publishing uses nuget.org trusted publishing: no API key is stored. Once, before the first release:
+#   1. On nuget.org, Account > Trusted Publishing, add a policy: owner cadamsmith, repository viewstate-reader,
+#      workflow file release.yml, environment nuget.
+#   2. In this repo, Settings > Secrets and variables > Actions, add the secret NUGET_USER: the nuget.org profile
+#      name (not the email address) that owns the policy.
+#   3. Optionally, Settings > Environments > nuget: require a reviewer, so a pushed tag waits for approval.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test-windows:
+    # The net48 tests must pass too: they are the only run on .NET Framework.
+    name: Test on Windows (net10.0 and net48)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet test --solution ViewStateReader.slnx --configuration Release
+
+  release:
+    name: Pack and publish
+    needs: test-windows
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # trusted publishing to nuget.org
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Version from the tag
+        id: version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not v<semver>"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build
+        run: dotnet build ViewStateReader.slnx --configuration Release -p:Version=${{ steps.version.outputs.version }}
+      - name: Test
+        run: dotnet test --solution ViewStateReader.slnx --configuration Release --no-build
+      - name: Pack
+        run: >-
+          dotnet pack ViewStateReader.slnx --configuration Release --no-build
+          -p:Version=${{ steps.version.outputs.version }} --output artifacts
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish
+        # Pushing each .nupkg also pushes the .snupkg beside it.
+        run: >-
+          dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" artifacts/*
+          --title "$GITHUB_REF_NAME" --generate-notes
+          ${{ steps.version.outputs.prerelease == 'true' && '--prerelease' || '' }}

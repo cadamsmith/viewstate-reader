@@ -1,21 +1,12 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace ViewStateReader;
 
 /// <summary>Finds the ViewState hidden fields in a rendered Web Forms page.</summary>
 public static class ViewStateFields
 {
-    private static readonly Regex InputTag = new(
-        @"<input\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
-
-    private static readonly Regex Attribute = new(
-        @"\b(?<name>name|id|value)\s*=\s*(?:""(?<v>[^""]*)""|'(?<v>[^']*)'|(?<v>[^\s>]+))",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(2));
-
     /// <summary>
     /// The page's <c>__VIEWSTATE</c> value, or <see langword="null"/> when it has none. A page that splits ViewState
     /// across fields (<c>MaxPageStateFieldLength</c>: <c>__VIEWSTATE</c>, <c>__VIEWSTATE1</c>, … with
@@ -35,26 +26,9 @@ public static class ViewStateFields
         }
 
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (Match tag in InputTag.Matches(html))
+        var position = 0;
+        while (NextInput(html, ref position, out var name, out var id, out var value))
         {
-            string? name = null, id = null, value = null;
-            foreach (Match attribute in Attribute.Matches(tag.Value))
-            {
-                var text = WebUtility.HtmlDecode(attribute.Groups["v"].Value);
-                switch (attribute.Groups["name"].Value.ToUpperInvariant())
-                {
-                    case "NAME":
-                        name ??= text;
-                        break;
-                    case "ID":
-                        id ??= text;
-                        break;
-                    default:
-                        value ??= text;
-                        break;
-                }
-            }
-
             var key = name ?? id;
             if (key is not null && !fields.ContainsKey(key))
             {
@@ -64,6 +38,117 @@ public static class ViewStateFields
 
         return fields;
     }
+
+    /// <summary>
+    /// Reads the next <c>&lt;input&gt;</c> tag from <paramref name="position"/>: one pass, no regular expressions, so
+    /// it takes time linear in the page whatever the page holds. Attribute values follow HTML: quoted with either
+    /// quote (a <c>&gt;</c> inside the quotes does not end the tag) or unquoted up to whitespace or <c>&gt;</c>.
+    /// </summary>
+    private static bool NextInput(string html, ref int position, out string? name, out string? id, out string? value)
+    {
+        name = id = value = null;
+        while (true)
+        {
+            var start = html.IndexOf("<input", position, StringComparison.OrdinalIgnoreCase);
+            if (start < 0)
+            {
+                position = html.Length;
+                return false;
+            }
+
+            var i = start + "<input".Length;
+            if (i < html.Length && !IsSpace(html[i]) && html[i] != '/' && html[i] != '>')
+            {
+                position = i; // <inputs, <input-x: not an input tag
+                continue;
+            }
+
+            while (true)
+            {
+                while (i < html.Length && (IsSpace(html[i]) || html[i] == '/'))
+                {
+                    i++;
+                }
+
+                if (i >= html.Length)
+                {
+                    position = html.Length; // the tag never closes, so no later tag can either
+                    return false;
+                }
+
+                if (html[i] == '>')
+                {
+                    position = i + 1;
+                    return true;
+                }
+
+                var nameStart = i;
+                while (i < html.Length && !IsSpace(html[i]) && html[i] is not ('=' or '>' or '/'))
+                {
+                    i++;
+                }
+
+                var attribute = html.Substring(nameStart, i - nameStart);
+                while (i < html.Length && IsSpace(html[i]))
+                {
+                    i++;
+                }
+
+                if (i >= html.Length || html[i] != '=')
+                {
+                    continue; // an attribute without a value
+                }
+
+                i++;
+                while (i < html.Length && IsSpace(html[i]))
+                {
+                    i++;
+                }
+
+                int valueStart, valueEnd;
+                if (i < html.Length && html[i] is '"' or '\'')
+                {
+                    var close = html.IndexOf(html[i], i + 1);
+                    if (close < 0)
+                    {
+                        position = html.Length; // an unclosed quote runs to the end: the tag never closes
+                        return false;
+                    }
+
+                    valueStart = i + 1;
+                    valueEnd = close;
+                    i = close + 1;
+                }
+                else
+                {
+                    valueStart = i;
+                    while (i < html.Length && !IsSpace(html[i]) && html[i] != '>')
+                    {
+                        i++;
+                    }
+
+                    valueEnd = i;
+                }
+
+                if (string.Equals(attribute, "name", StringComparison.OrdinalIgnoreCase))
+                {
+                    name ??= Value();
+                }
+                else if (string.Equals(attribute, "id", StringComparison.OrdinalIgnoreCase))
+                {
+                    id ??= Value();
+                }
+                else if (string.Equals(attribute, "value", StringComparison.OrdinalIgnoreCase))
+                {
+                    value ??= Value();
+                }
+
+                string Value() => WebUtility.HtmlDecode(html.Substring(valueStart, valueEnd - valueStart));
+            }
+        }
+    }
+
+    private static bool IsSpace(char c) => c is ' ' or '\t' or '\n' or '\r' or '\f';
 
     private static string? Find(string html, string field)
     {

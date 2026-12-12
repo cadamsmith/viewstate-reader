@@ -28,7 +28,14 @@ Console.WriteLine(ViewStateJson.Write(state));
 
 ## installation
 
-Not on NuGet yet. Build from source:
+Prerelease packages on NuGet:
+
+```sh
+dotnet add package ViewStateReader --prerelease          # the library
+dotnet tool install -g ViewStateReader.Tool --prerelease # the viewstate command
+```
+
+Or from source:
 
 ```sh
 git clone https://github.com/cadamsmith/viewstate-reader
@@ -52,6 +59,8 @@ untrusted input is a known way to run attacker-chosen code.
   limits (`ViewStateDecoderOptions`). Bad input ends in a `ViewStateFormatException`, never a crash, a hang or a huge
   allocation. A fuzz test holds it to that.
 
+Found a way around any of this? Please report it privately: see [SECURITY.md](SECURITY.md).
+
 ## what it reads
 
 - Unencrypted ViewState in the `ObjectStateFormatter` format (`0xFF 0x01`).
@@ -70,13 +79,14 @@ The token table and how sure each entry is are in [docs/format.md](docs/format.m
 
 ## requirements
 
-`netstandard2.0` (so a .NET Framework 4.8 `IHttpModule` can use it) and `net10.0`. No dependencies on .NET 10;
-`System.Text.Json` on `netstandard2.0`.
+`netstandard2.0` (so a .NET Framework 4.8 `IHttpModule` can use it) and `net10.0`. No package dependencies on
+either, so it adds one DLL to a .NET Framework app and no binding redirects.
 
 ## roadmap
 
-1. Check every token against the .NET Framework reference source and against plain ViewState from a running
-   Web Forms app, decrypted inside the app, and add it as test fixtures.
+1. Check the decoder against plain ViewState captured from a running Web Forms app, decrypted inside the app, and
+   add it as test fixtures. Every token has been checked against the .NET Framework reference source, and the
+   `net48` tests decode bytes from the real `ObjectStateFormatter`; no captured page is tested yet.
 2. The event validation store token, so `__EVENTVALIDATION` decodes too.
 3. Optional reading of `BinaryFormatter` payloads with `System.Formats.Nrbf` (still without deserializing).
 4. A structural diff of two decoded states, for comparing a page before and after a change.

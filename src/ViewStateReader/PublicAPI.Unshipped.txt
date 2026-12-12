@@ -1,0 +1,107 @@
+#nullable enable
+ViewStateReader.DecodedViewState
+ViewStateReader.DecodedViewState.PayloadLength.get -> int
+ViewStateReader.DecodedViewState.Root.get -> ViewStateReader.ViewStateNode!
+ViewStateReader.DecodedViewState.Signature.get -> byte[]!
+ViewStateReader.DecodedViewState.SignatureAlgorithmGuess.get -> string?
+ViewStateReader.ViewStateColor
+ViewStateReader.ViewStateColor.Argb.get -> int?
+ViewStateReader.ViewStateColor.Equals(ViewStateReader.ViewStateColor other) -> bool
+ViewStateReader.ViewStateColor.IsEmpty.get -> bool
+ViewStateReader.ViewStateColor.KnownColor.get -> int?
+ViewStateReader.ViewStateColor.ViewStateColor() -> void
+ViewStateReader.ViewStateDecoder
+ViewStateReader.ViewStateDecoderOptions
+ViewStateReader.ViewStateDecoderOptions.MaxDepth.get -> int
+ViewStateReader.ViewStateDecoderOptions.MaxDepth.set -> void
+ViewStateReader.ViewStateDecoderOptions.MaxNodes.get -> int
+ViewStateReader.ViewStateDecoderOptions.MaxNodes.set -> void
+ViewStateReader.ViewStateDecoderOptions.MaxPayloadBytes.get -> int
+ViewStateReader.ViewStateDecoderOptions.MaxPayloadBytes.set -> void
+ViewStateReader.ViewStateDecoderOptions.ViewStateDecoderOptions() -> void
+ViewStateReader.ViewStateFields
+ViewStateReader.ViewStateFormatException
+ViewStateReader.ViewStateFormatException.Offset.get -> int?
+ViewStateReader.ViewStateFormatException.ViewStateFormatException() -> void
+ViewStateReader.ViewStateFormatException.ViewStateFormatException(string! message) -> void
+ViewStateReader.ViewStateFormatException.ViewStateFormatException(string! message, System.Exception! innerException) -> void
+ViewStateReader.ViewStateJson
+ViewStateReader.ViewStateNode
+ViewStateReader.ViewStateNode.Entries.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<ViewStateReader.ViewStateNode!, ViewStateReader.ViewStateNode!>>!
+ViewStateReader.ViewStateNode.Items.get -> System.Collections.Generic.IReadOnlyList<ViewStateReader.ViewStateNode?>!
+ViewStateReader.ViewStateNode.Offset.get -> int
+ViewStateReader.ViewStateNode.Token.get -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateNode.TypeName.get -> string?
+ViewStateReader.ViewStateNode.Value.get -> object?
+ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Array = 20 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.ArrayList = 22 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.BinarySerialized = 50 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Byte = 3 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Char = 4 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Color = 9 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.DateTime = 6 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Double = 7 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.EmptyColor = 12 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.EmptyString = 101 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.EmptyUnit = 28 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.EventValidationStore = 29 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.False = 104 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Hashtable = 23 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.HybridDictionary = 24 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.IndexedString = 31 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.IndexedStringAdd = 30 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Int16 = 1 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Int32 = 2 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.IntEnum = 11 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.KnownColor = 10 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Null = 100 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Pair = 15 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Single = 8 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.SparseArray = 60 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.String = 5 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.StringArray = 21 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.StringFormatted = 40 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Triplet = 16 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.True = 103 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Type = 25 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.TypeRef = 43 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.TypeRefAdd = 41 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.TypeRefAddLocal = 42 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.Unit = 27 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateToken.ZeroInt32 = 102 -> ViewStateReader.ViewStateToken
+ViewStateReader.ViewStateUnit
+ViewStateReader.ViewStateUnit.Equals(ViewStateReader.ViewStateUnit other) -> bool
+ViewStateReader.ViewStateUnit.Suffix.get -> string!
+ViewStateReader.ViewStateUnit.UnitType.get -> int
+ViewStateReader.ViewStateUnit.Value.get -> double
+ViewStateReader.ViewStateUnit.ViewStateUnit() -> void
+ViewStateReader.ViewStateUnit.ViewStateUnit(double value, int unitType) -> void
+override ViewStateReader.ViewStateColor.Equals(object? obj) -> bool
+override ViewStateReader.ViewStateColor.GetHashCode() -> int
+override ViewStateReader.ViewStateColor.ToString() -> string!
+override ViewStateReader.ViewStateNode.ToString() -> string!
+override ViewStateReader.ViewStateUnit.Equals(object? obj) -> bool
+override ViewStateReader.ViewStateUnit.GetHashCode() -> int
+override ViewStateReader.ViewStateUnit.ToString() -> string!
+static ViewStateReader.ViewStateColor.Empty.get -> ViewStateReader.ViewStateColor
+static ViewStateReader.ViewStateColor.FromArgb(int argb) -> ViewStateReader.ViewStateColor
+static ViewStateReader.ViewStateColor.FromKnownColor(int knownColor) -> ViewStateReader.ViewStateColor
+static ViewStateReader.ViewStateColor.operator !=(ViewStateReader.ViewStateColor left, ViewStateReader.ViewStateColor right) -> bool
+static ViewStateReader.ViewStateColor.operator ==(ViewStateReader.ViewStateColor left, ViewStateReader.ViewStateColor right) -> bool
+static ViewStateReader.ViewStateDecoder.Decode(byte[]! payload) -> ViewStateReader.DecodedViewState!
+static ViewStateReader.ViewStateDecoder.Decode(byte[]! payload, ViewStateReader.ViewStateDecoderOptions? options) -> ViewStateReader.DecodedViewState!
+static ViewStateReader.ViewStateDecoder.Decode(string! value) -> ViewStateReader.DecodedViewState!
+static ViewStateReader.ViewStateDecoder.Decode(string! value, ViewStateReader.ViewStateDecoderOptions? options) -> ViewStateReader.DecodedViewState!
+static ViewStateReader.ViewStateDecoder.TryDecode(byte[]! payload, ViewStateReader.ViewStateDecoderOptions? options, out ViewStateReader.DecodedViewState? result) -> bool
+static ViewStateReader.ViewStateDecoder.TryDecode(byte[]! payload, out ViewStateReader.DecodedViewState? result) -> bool
+static ViewStateReader.ViewStateDecoder.TryDecode(string! value, ViewStateReader.ViewStateDecoderOptions? options, out ViewStateReader.DecodedViewState? result) -> bool
+static ViewStateReader.ViewStateDecoder.TryDecode(string! value, out ViewStateReader.DecodedViewState? result) -> bool
+static ViewStateReader.ViewStateDecoderOptions.MaxDepthLimit.get -> int
+static ViewStateReader.ViewStateFields.FindEventValidation(string! html) -> string?
+static ViewStateReader.ViewStateFields.FindInputs(string! html) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static ViewStateReader.ViewStateFields.FindViewState(string! html) -> string?
+static ViewStateReader.ViewStateJson.Write(ViewStateReader.DecodedViewState! state) -> string!
+static ViewStateReader.ViewStateJson.Write(ViewStateReader.DecodedViewState! state, bool includeBinary) -> string!
+static ViewStateReader.ViewStateUnit.operator !=(ViewStateReader.ViewStateUnit left, ViewStateReader.ViewStateUnit right) -> bool
+static ViewStateReader.ViewStateUnit.operator ==(ViewStateReader.ViewStateUnit left, ViewStateReader.ViewStateUnit right) -> bool

@@ -48,6 +48,45 @@ public class FieldsAndJsonTests
     }
 
     [Fact]
+    public void Json_round_trips_awkward_strings_and_numbers()
+    {
+        const string Text = "q\"b\\s\n\r\t\b\f\u0001\u001f\u007f<>&'+é\u0fe4\u2028\U0001F600";
+        var bytes = new StateBuilder().Token(ViewStateToken.ArrayList).Int7(8)
+            .String(Text)
+            .Token(ViewStateToken.Double).Bytes(BitConverter.GetBytes(0.1))
+            .Token(ViewStateToken.Double).Bytes(BitConverter.GetBytes(double.Epsilon))
+            .Token(ViewStateToken.Double).Bytes(BitConverter.GetBytes(double.MaxValue))
+            .Token(ViewStateToken.Double).Bytes(BitConverter.GetBytes(double.NaN))
+            .Int(int.MinValue)
+            .Token(ViewStateToken.ArrayList).Int7(0)
+            .Token(ViewStateToken.HybridDictionary).Int7(0)
+            .ToArray();
+
+        var json = ViewStateJson.Write(ViewStateDecoder.Decode(bytes));
+
+        var items = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("state");
+        items[0].GetString().ShouldBe(Text);
+        items[1].GetDouble().ShouldBe(0.1);
+        items[2].GetDouble().ShouldBe(double.Epsilon);
+        items[3].GetDouble().ShouldBe(double.MaxValue);
+        items[4].GetString().ShouldBe("NaN");
+        items[5].GetInt32().ShouldBe(int.MinValue);
+        items[6].GetArrayLength().ShouldBe(0);
+        items[7].GetProperty("dictionary").GetArrayLength().ShouldBe(0);
+        json.ShouldContain("[]"); // empty containers stay on one line, as Utf8JsonWriter writes them
+    }
+
+    [Fact]
+    public void The_library_has_no_package_dependencies()
+    {
+        // Quelvo's recorder runs inside a customer's .NET Framework app and cannot add binding redirects there.
+        typeof(ViewStateDecoder).Assembly.GetReferencedAssemblies().Select(a => a.Name)
+            .ShouldNotContain(name => name!.StartsWith("System.Text.Json", StringComparison.Ordinal)
+                || name.StartsWith("System.Memory", StringComparison.Ordinal)
+                || name.StartsWith("System.Buffers", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Json_hides_binary_payloads_unless_asked()
     {
         var bytes = new StateBuilder().Token(ViewStateToken.BinarySerialized).Int7(2).Bytes(0xAB, 0xCD).ToArray();

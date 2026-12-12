@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace ViewStateReader;
@@ -24,6 +26,8 @@ public static class ViewStateDecoder
     private const byte FormatMarker = 0xFF;
     private const byte VersionMarker = 0x01;
 
+    private static readonly ViewStateDecoderOptions Defaults = new();
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
@@ -31,14 +35,19 @@ public static class ViewStateDecoder
     /// whitespace ignored.
     /// </summary>
     /// <exception cref="ViewStateFormatException">The value is not ViewState this library can read.</exception>
-    public static DecodedViewState Decode(string value, ViewStateDecoderOptions? options = null)
+    public static DecodedViewState Decode(string value) => Decode(value, options: null);
+
+    /// <inheritdoc cref="Decode(string)"/>
+    /// <param name="value">The value.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    public static DecodedViewState Decode(string value, ViewStateDecoderOptions? options)
     {
         if (value is null)
         {
             throw new ArgumentNullException(nameof(value));
         }
 
-        options ??= ViewStateDecoderOptions.Default;
+        var limits = new Limits(options ?? Defaults);
         var text = value.Trim();
         if (text.IndexOf('%') >= 0)
         {
@@ -46,10 +55,10 @@ public static class ViewStateDecoder
         }
 
         // Every 4 base64 characters hold 3 bytes: refuse before allocating anything.
-        if ((long)text.Length / 4 * 3 > options.MaxPayloadBytes)
+        if ((long)text.Length / 4 * 3 > limits.MaxPayloadBytes)
         {
             throw new ViewStateFormatException(
-                $"The value is longer than {options.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes once decoded.");
+                $"The value is longer than {limits.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes once decoded.");
         }
 
         byte[] bytes;
@@ -62,23 +71,32 @@ public static class ViewStateDecoder
             throw new ViewStateFormatException("The value is not valid base64.", e);
         }
 
-        return Decode(bytes, options);
+        return Decode(bytes, limits);
     }
 
     /// <summary>Decodes ViewState that has already been base64-decoded.</summary>
     /// <exception cref="ViewStateFormatException">The bytes are not ViewState this library can read.</exception>
-    public static DecodedViewState Decode(byte[] payload, ViewStateDecoderOptions? options = null)
+    public static DecodedViewState Decode(byte[] payload) => Decode(payload, options: null);
+
+    /// <inheritdoc cref="Decode(byte[])"/>
+    /// <param name="payload">The bytes.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    public static DecodedViewState Decode(byte[] payload, ViewStateDecoderOptions? options)
     {
         if (payload is null)
         {
             throw new ArgumentNullException(nameof(payload));
         }
 
-        options ??= ViewStateDecoderOptions.Default;
-        if (payload.Length > options.MaxPayloadBytes)
+        return Decode(payload, new Limits(options ?? Defaults));
+    }
+
+    private static DecodedViewState Decode(byte[] payload, Limits limits)
+    {
+        if (payload.Length > limits.MaxPayloadBytes)
         {
             throw new ViewStateFormatException(
-                $"The payload is longer than {options.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes.");
+                $"The payload is longer than {limits.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes.");
         }
 
         if (payload.Length < 2 || payload[0] != FormatMarker || payload[1] != VersionMarker)
@@ -87,7 +105,7 @@ public static class ViewStateDecoder
                 "Not ObjectStateFormatter ViewState: it does not start with 0xFF 0x01. It may be encrypted, or the .NET 1.x format.");
         }
 
-        var reader = new Reader(payload, 2, options);
+        var reader = new Reader(payload, 2, limits);
         var root = reader.ReadValue(depth: 0);
         var signature = new byte[payload.Length - reader.Position];
         System.Array.Copy(payload, reader.Position, signature, 0, signature.Length);
@@ -95,9 +113,20 @@ public static class ViewStateDecoder
     }
 
     /// <summary>
-    /// Tries to decode; returns <see langword="false"/> instead of throwing when the value is not readable ViewState.
+    /// Tries to decode a value as it appears in a page or a form post; returns <see langword="false"/> instead of
+    /// throwing when it is not readable ViewState.
     /// </summary>
-    public static bool TryDecode(string value, out DecodedViewState? result, ViewStateDecoderOptions? options = null)
+    public static bool TryDecode(string value, [NotNullWhen(true)] out DecodedViewState? result) =>
+        TryDecode(value, options: null, out result);
+
+    /// <inheritdoc cref="TryDecode(string, out DecodedViewState)"/>
+    /// <param name="value">The value.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    /// <param name="result">The decoded state, or <see langword="null"/> when it returns <see langword="false"/>.</param>
+    public static bool TryDecode(
+        string value,
+        ViewStateDecoderOptions? options,
+        [NotNullWhen(true)] out DecodedViewState? result)
     {
         try
         {
@@ -111,10 +140,55 @@ public static class ViewStateDecoder
         }
     }
 
-    private sealed class Reader(byte[] bytes, int position, ViewStateDecoderOptions options)
+    /// <summary>
+    /// Tries to decode ViewState that has already been base64-decoded; returns <see langword="false"/> instead of
+    /// throwing when it is not readable ViewState.
+    /// </summary>
+    public static bool TryDecode(byte[] payload, [NotNullWhen(true)] out DecodedViewState? result) =>
+        TryDecode(payload, options: null, out result);
+
+    /// <inheritdoc cref="TryDecode(byte[], out DecodedViewState)"/>
+    /// <param name="payload">The bytes.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    /// <param name="result">The decoded state, or <see langword="null"/> when it returns <see langword="false"/>.</param>
+    public static bool TryDecode(
+        byte[] payload,
+        ViewStateDecoderOptions? options,
+        [NotNullWhen(true)] out DecodedViewState? result)
     {
-        private readonly List<string> _strings = [];
-        private readonly List<string> _types = [];
+        try
+        {
+            result = Decode(payload, options);
+            return true;
+        }
+        catch (ViewStateFormatException)
+        {
+            result = null;
+            return false;
+        }
+    }
+
+    /// <summary>The options' values, copied when a decode starts so later changes to the options cannot reach it.</summary>
+    private readonly struct Limits(ViewStateDecoderOptions options)
+    {
+        public int MaxPayloadBytes { get; } = options.MaxPayloadBytes;
+
+        public int MaxDepth { get; } = options.MaxDepth;
+
+        public int MaxNodes { get; } = options.MaxNodes;
+    }
+
+    private sealed class Reader(byte[] bytes, int position, Limits options)
+    {
+        // ObjectStateFormatter.InitializeDeserializer: the string table is a ring of 255 slots that wraps back to
+        // slot 0, and the type table starts with four known types at indexes 0-3 (KnownTypes). The writer never
+        // puts those four on the wire; the names below are ours.
+        private const int StringTableSize = byte.MaxValue;
+        private static readonly string[] KnownTypes = ["System.Object", "System.Int32", "System.String", "System.Boolean"];
+
+        private readonly string?[] _strings = new string?[StringTableSize];
+        private readonly List<string> _types = [.. KnownTypes];
+        private int _stringCount;
         private int _nodes;
 
         public int Position => position;
@@ -124,6 +198,17 @@ public static class ViewStateDecoder
             if (depth > options.MaxDepth)
             {
                 throw Error($"Values nest deeper than {options.MaxDepth.ToString(CultureInfo.InvariantCulture)} levels");
+            }
+
+            // A thread with a small stack (IIS worker threads, for one) could overflow before MaxDepth, and a stack
+            // overflow ends the process.
+            try
+            {
+                RuntimeHelpers.EnsureSufficientExecutionStack();
+            }
+            catch (InsufficientExecutionStackException e)
+            {
+                throw new ViewStateFormatException($"Values nest too deeply for this thread's stack (at byte {position.ToString(CultureInfo.InvariantCulture)})", e);
             }
 
             Count(1);
@@ -212,19 +297,24 @@ public static class ViewStateDecoder
                 case ViewStateToken.IndexedStringAdd:
                 {
                     var value = ReadString();
-                    _strings.Add(value);
+                    if (_stringCount == StringTableSize)
+                    {
+                        _stringCount = 0; // wraps around, overwriting the oldest entries
+                    }
+
+                    _strings[_stringCount++] = value;
                     return new(token, offset, value);
                 }
 
                 case ViewStateToken.IndexedString:
                 {
                     int index = ReadByte();
-                    if (index >= _strings.Count)
+                    if (index >= StringTableSize || _strings[index] is not { } indexed)
                     {
                         throw Error($"Indexed string {index.ToString(CultureInfo.InvariantCulture)} was never added");
                     }
 
-                    return new(token, offset, _strings[index]);
+                    return new(token, offset, indexed);
                 }
 
                 case ViewStateToken.StringFormatted:

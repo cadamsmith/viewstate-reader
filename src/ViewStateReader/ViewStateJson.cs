@@ -1,7 +1,5 @@
 using System.Globalization;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
+using System.Runtime.CompilerServices;
 
 namespace ViewStateReader;
 
@@ -15,41 +13,47 @@ namespace ViewStateReader;
 public static class ViewStateJson
 {
     /// <summary>The decoded state and its signature summary as indented JSON.</summary>
-    public static string Write(DecodedViewState state, bool includeBinary = false)
+    /// <exception cref="InsufficientExecutionStackException">
+    /// The state nests too deeply for the calling thread's stack. Decoding on the same thread stops first.
+    /// </exception>
+    public static string Write(DecodedViewState state) => Write(state, includeBinary: false);
+
+    /// <inheritdoc cref="Write(DecodedViewState)"/>
+    /// <param name="state">The decoded state.</param>
+    /// <param name="includeBinary">
+    /// Include <c>BinaryFormatter</c> payloads as base64. They are never deserialized, but can hold personal data.
+    /// </param>
+    public static string Write(DecodedViewState state, bool includeBinary)
     {
         if (state is null)
         {
             throw new ArgumentNullException(nameof(state));
         }
 
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        var writer = new JsonText();
+        writer.WriteStartObject();
+        writer.WritePropertyName("signature");
+        if (state.Signature.Length == 0)
+        {
+            writer.WriteNullValue();
+        }
+        else
         {
             writer.WriteStartObject();
-            writer.WritePropertyName("signature");
-            if (state.Signature.Length == 0)
-            {
-                writer.WriteNullValue();
-            }
-            else
-            {
-                writer.WriteStartObject();
-                writer.WriteNumber("length", state.Signature.Length);
-                writer.WriteString("algorithmGuess", state.SignatureAlgorithmGuess);
-                writer.WriteBoolean("verified", false);
-                writer.WriteEndObject();
-            }
-
-            writer.WritePropertyName("state");
-            WriteNode(writer, state.Root, includeBinary);
+            writer.WriteNumber("length", state.Signature.Length);
+            writer.WriteString("algorithmGuess", state.SignatureAlgorithmGuess);
+            writer.WriteBoolean("verified", false);
             writer.WriteEndObject();
         }
 
-        return Encoding.UTF8.GetString(stream.ToArray());
+        writer.WritePropertyName("state");
+        WriteNode(writer, state.Root, includeBinary);
+        writer.WriteEndObject();
+        return writer.ToString();
     }
 
     /// <summary>Writes one node.</summary>
-    public static void WriteNode(Utf8JsonWriter writer, ViewStateNode? node, bool includeBinary = false)
+    internal static void WriteNode(JsonText writer, ViewStateNode? node, bool includeBinary = false)
     {
         if (writer is null)
         {
@@ -61,6 +65,8 @@ public static class ViewStateJson
             writer.WriteNullValue();
             return;
         }
+
+        RuntimeHelpers.EnsureSufficientExecutionStack();
 
         switch (node.Value)
         {
@@ -189,7 +195,7 @@ public static class ViewStateJson
         }
     }
 
-    private static void Items(Utf8JsonWriter writer, string name, ViewStateNode node, bool includeBinary)
+    private static void Items(JsonText writer, string name, ViewStateNode node, bool includeBinary)
     {
         writer.WriteStartObject();
         writer.WriteStartArray(name);
@@ -202,7 +208,7 @@ public static class ViewStateJson
         writer.WriteEndObject();
     }
 
-    private static void Single(Utf8JsonWriter writer, string name, string value)
+    private static void Single(JsonText writer, string name, string value)
     {
         writer.WriteStartObject();
         writer.WriteString(name, value);
@@ -210,7 +216,7 @@ public static class ViewStateJson
     }
 
     // JSON has no NaN or infinity.
-    private static void WriteNumberOrString(Utf8JsonWriter writer, double value)
+    private static void WriteNumberOrString(JsonText writer, double value)
     {
         if (double.IsNaN(value) || double.IsInfinity(value))
         {
