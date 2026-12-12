@@ -53,6 +53,32 @@ public class FieldsAndJsonTests
     }
 
     [Fact]
+    public void Lists_hidden_inputs_in_page_order_with_repeats()
+    {
+        const string html = """
+            <input type="hidden" name="__VIEWSTATE1" value="VhYmNkZQ" />
+            <input type="hidden" name="__VIEWSTATEFIELDCOUNT" value="2" />
+            <input type="text" name="Search" value="skipped" />
+            <input type="hidden" name="__VIEWSTATE" value="/wEPBQ" />
+            <input type="hidden" value="no name or id: skipped" />
+            <input type="hidden" name="Tag" value="a" />
+            <input type="hidden" name="Tag" value="b&amp;c" />
+            <input type="hidden" id="Token" />
+            """;
+
+        ViewStateFields.FindInputList(html).ShouldBe(
+        [
+            new("__VIEWSTATE1", "VhYmNkZQ"),
+            new("__VIEWSTATEFIELDCOUNT", "2"),
+            new("__VIEWSTATE", "/wEPBQ"),
+            new("Tag", "a"),
+            new("Tag", "b&c"),
+            new("Token", ""),
+        ]);
+        ViewStateFields.FindInputs(html)["Tag"].ShouldBe("a");
+    }
+
+    [Fact]
     public void Writes_json()
     {
         var json = ViewStateJson.Write(ViewStateDecoder.Decode("/wEPBQVhYmNkZQ9nAgE="));
