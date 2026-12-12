@@ -9,6 +9,10 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+    ignore:
+      # A floor for .NET Framework consumers, not a "latest" pin: see Directory.Packages.props.
+      - dependency-name: System.Text.Json
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: github-actions
     directory: /
