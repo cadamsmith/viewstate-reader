@@ -8,6 +8,7 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
+    <!-- Local builds only: the release workflow sets Version from the git tag (v1.2.3 -> 1.2.3). -->
     <Version>0.1.0-alpha.1</Version>
     <Authors>cadamsmith</Authors>
     <Copyright>Copyright (c) 2026 cadamsmith</Copyright>
@@ -16,5 +17,13 @@
     <RepositoryUrl>https://github.com/cadamsmith/viewstate-reader</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>aspnet;webforms;viewstate;decoder;migration;security</PackageTags>
+    <PackageReleaseNotes>https://github.com/cadamsmith/viewstate-reader/releases</PackageReleaseNotes>
+    <!-- Symbols go to nuget.org as .snupkg; the SDK's Source Link points them at the commit on GitHub. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <!-- Paths in the PDBs and packages are normalized, so a CI build is reproducible. -->
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>
