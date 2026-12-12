@@ -7,14 +7,14 @@ A safe, read-only decoder for ASP.NET Web Forms ViewState, for **both** modern .
 - **Safe on untrusted input.** It reads the token stream as data and never deserializes anything, so a hostile
   ViewState can't run code, crash it or make it allocate without limit.
 
-> **Early alpha.** It reads **unencrypted** ViewState only. Most apps on .NET Framework 4.5 or later encrypt theirs;
+> **Early release (0.x): the API may still change.** It reads **unencrypted** ViewState only. Most apps on .NET Framework 4.5 or later encrypt theirs;
 > for those, decrypt inside the app first and pass the plain bytes to `ViewStateDecoder.Decode(byte[])`.
 > [What it reads](https://github.com/cadamsmith/viewstate-reader#what-it-reads).
 
 ## Library
 
 ```sh
-dotnet add package ViewStateReader --prerelease
+dotnet add package ViewStateReader
 ```
 
 ```csharp
@@ -34,7 +34,7 @@ dependencies: it adds one DLL to an app, and no binding redirects.
 ## Command-line tool
 
 ```sh
-dotnet tool install -g ViewStateReader.Tool --prerelease
+dotnet tool install -g ViewStateReader.Tool
 
 viewstate saved-page.html          # finds __VIEWSTATE in the page and prints it as JSON
 viewstate - < value.txt            # or decode a raw base64 value

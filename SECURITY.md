@@ -32,4 +32,4 @@ The guarantees in the [README](https://github.com/cadamsmith/viewstate-reader#sa
 
 ## Supported versions
 
-Only the latest release gets fixes while the package is in prerelease.
+Only the latest release gets fixes while the version is below 1.0.
