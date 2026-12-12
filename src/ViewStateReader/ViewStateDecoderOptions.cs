@@ -13,7 +13,8 @@ namespace ViewStateReader;
 public sealed class ViewStateDecoderOptions
 {
     /// <summary>The highest <see cref="MaxDepth"/> accepted. Decoding and JSON writing recurse once per level.</summary>
-    public const int MaxDepthLimit = 512;
+    /// <remarks>A property, not a constant, so a later version can change it without recompiling callers.</remarks>
+    public static int MaxDepthLimit => 512;
 
     private int _maxPayloadBytes = 16 * 1024 * 1024;
     private int _maxDepth = 256;

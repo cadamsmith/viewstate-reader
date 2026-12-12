@@ -289,19 +289,18 @@ public class DecoderTests
         thread.Start();
         thread.Join();
 
-#if NETFRAMEWORK
-        // .NET Framework may round the stack up to its minimum, so the decode can succeed; it must not crash.
-        if (caught is null)
+        // Windows may round the stack up to its minimum, so the decode can succeed there; it must not crash.
+        if (caught is null && System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
         {
             return;
         }
-#endif
+
         caught.ShouldBeOfType<ViewStateFormatException>().Message.ShouldContain("stack");
     }
 
     [Theory]
     [InlineData(nameof(ViewStateDecoderOptions.MaxDepth), 0)]
-    [InlineData(nameof(ViewStateDecoderOptions.MaxDepth), ViewStateDecoderOptions.MaxDepthLimit + 1)]
+    [InlineData(nameof(ViewStateDecoderOptions.MaxDepth), 513)] // MaxDepthLimit + 1
     [InlineData(nameof(ViewStateDecoderOptions.MaxNodes), 0)]
     [InlineData(nameof(ViewStateDecoderOptions.MaxPayloadBytes), 1)]
     [InlineData(nameof(ViewStateDecoderOptions.MaxPayloadBytes), -1)]

@@ -10,6 +10,8 @@
     <PackageId>ViewStateReader.Tool</PackageId>
     <Description>Command-line ViewState decoder: point it at a saved Web Forms page or a raw __VIEWSTATE value and get JSON.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- No symbol package for the tool: nothing links against it, and it keeps the release push to known shapes. -->
+    <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
 
   <ItemGroup>

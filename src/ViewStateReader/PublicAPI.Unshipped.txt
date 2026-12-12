@@ -77,7 +77,6 @@ ViewStateReader.ViewStateUnit.UnitType.get -> int
 ViewStateReader.ViewStateUnit.Value.get -> double
 ViewStateReader.ViewStateUnit.ViewStateUnit() -> void
 ViewStateReader.ViewStateUnit.ViewStateUnit(double value, int unitType) -> void
-const ViewStateReader.ViewStateDecoderOptions.MaxDepthLimit = 512 -> int
 override ViewStateReader.ViewStateColor.Equals(object? obj) -> bool
 override ViewStateReader.ViewStateColor.GetHashCode() -> int
 override ViewStateReader.ViewStateColor.ToString() -> string!
@@ -98,6 +97,7 @@ static ViewStateReader.ViewStateDecoder.TryDecode(byte[]! payload, ViewStateRead
 static ViewStateReader.ViewStateDecoder.TryDecode(byte[]! payload, out ViewStateReader.DecodedViewState? result) -> bool
 static ViewStateReader.ViewStateDecoder.TryDecode(string! value, ViewStateReader.ViewStateDecoderOptions? options, out ViewStateReader.DecodedViewState? result) -> bool
 static ViewStateReader.ViewStateDecoder.TryDecode(string! value, out ViewStateReader.DecodedViewState? result) -> bool
+static ViewStateReader.ViewStateDecoderOptions.MaxDepthLimit.get -> int
 static ViewStateReader.ViewStateFields.FindEventValidation(string! html) -> string?
 static ViewStateReader.ViewStateFields.FindInputs(string! html) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static ViewStateReader.ViewStateFields.FindViewState(string! html) -> string?

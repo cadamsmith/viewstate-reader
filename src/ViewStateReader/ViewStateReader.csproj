@@ -9,7 +9,10 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
-    <!-- Checks the package: both targets expose the same API (and, once a version ships, no breaks against it). -->
+    <!--
+      Checks the package: both targets expose the same API. After a release, set PackageValidationBaselineVersion to
+      the shipped version so it also catches breaks against it.
+    -->
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
