@@ -35,6 +35,24 @@ public class FieldsAndJsonTests
     }
 
     [Fact]
+    public void Finds_only_hidden_inputs()
+    {
+        const string html = """
+            <input type="text" name="__VIEWSTATE" value="typed" />
+            <input type="hidden" name="__VIEWSTATE" value="/wEPBQVhYmNkZQ9nAgE=" />
+            <input name="Search" value="no type is a text box" />
+            <input type="submit" name="Save" value="Save" />
+            <input type="Hidden" id="Token" value="t" />
+            """;
+
+        var inputs = ViewStateFields.FindInputs(html);
+
+        inputs.Keys.ShouldBe(["__VIEWSTATE", "Token"]);
+        inputs["__VIEWSTATE"].ShouldBe("/wEPBQVhYmNkZQ9nAgE=");
+        ViewStateFields.FindViewState(html).ShouldBe("/wEPBQVhYmNkZQ9nAgE=");
+    }
+
+    [Fact]
     public void Writes_json()
     {
         var json = ViewStateJson.Write(ViewStateDecoder.Decode("/wEPBQVhYmNkZQ9nAgE="));

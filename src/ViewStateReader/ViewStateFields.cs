@@ -17,7 +17,10 @@ public static class ViewStateFields
     /// <summary>The page's <c>__EVENTVALIDATION</c> value, or <see langword="null"/> when it has none.</summary>
     public static string? FindEventValidation(string html) => Find(html, "__EVENTVALIDATION");
 
-    /// <summary>Every hidden input's value by its name (or id when it has no name), HTML-decoded.</summary>
+    /// <summary>
+    /// Every hidden input's value by its name (or id when it has no name), HTML-decoded. Only inputs with
+    /// <c>type="hidden"</c> (in any case) count; when a name repeats, the first one in the page wins.
+    /// </summary>
     public static IReadOnlyDictionary<string, string> FindInputs(string html)
     {
         if (html is null)
@@ -27,8 +30,13 @@ public static class ViewStateFields
 
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         var position = 0;
-        while (NextInput(html, ref position, out var name, out var id, out var value))
+        while (NextInput(html, ref position, out var type, out var name, out var id, out var value))
         {
+            if (!string.Equals(type, "hidden", StringComparison.OrdinalIgnoreCase))
+            {
+                continue; // a text box, button, check box, …: not page state, and must not shadow a hidden field
+            }
+
             var key = name ?? id;
             if (key is not null && !fields.ContainsKey(key))
             {
@@ -44,9 +52,10 @@ public static class ViewStateFields
     /// it takes time linear in the page whatever the page holds. Attribute values follow HTML: quoted with either
     /// quote (a <c>&gt;</c> inside the quotes does not end the tag) or unquoted up to whitespace or <c>&gt;</c>.
     /// </summary>
-    private static bool NextInput(string html, ref int position, out string? name, out string? id, out string? value)
+    private static bool NextInput(
+        string html, ref int position, out string? type, out string? name, out string? id, out string? value)
     {
-        name = id = value = null;
+        type = name = id = value = null;
         while (true)
         {
             var start = html.IndexOf("<input", position, StringComparison.OrdinalIgnoreCase);
@@ -130,7 +139,11 @@ public static class ViewStateFields
                     valueEnd = i;
                 }
 
-                if (string.Equals(attribute, "name", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(attribute, "type", StringComparison.OrdinalIgnoreCase))
+                {
+                    type ??= Value();
+                }
+                else if (string.Equals(attribute, "name", StringComparison.OrdinalIgnoreCase))
                 {
                     name ??= Value();
                 }

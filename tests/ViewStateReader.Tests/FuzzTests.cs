@@ -129,7 +129,7 @@ public class FuzzTests
     [Fact]
     public void Quoted_values_may_hold_angle_brackets()
     {
-        const string html = """<input value='a>b' name="__VIEWSTATE"><input name=__EVENTVALIDATION value=/wFk>""";
+        const string html = """<input value='a>b' type=hidden name="__VIEWSTATE"><input type=HIDDEN name=__EVENTVALIDATION value=/wFk>""";
 
         ViewStateFields.FindViewState(html).ShouldBe("a>b");
         ViewStateFields.FindEventValidation(html).ShouldBe("/wFk");
