@@ -105,3 +105,5 @@ static ViewStateReader.ViewStateJson.Write(ViewStateReader.DecodedViewState! sta
 static ViewStateReader.ViewStateJson.Write(ViewStateReader.DecodedViewState! state, bool includeBinary) -> string!
 static ViewStateReader.ViewStateUnit.operator !=(ViewStateReader.ViewStateUnit left, ViewStateReader.ViewStateUnit right) -> bool
 static ViewStateReader.ViewStateUnit.operator ==(ViewStateReader.ViewStateUnit left, ViewStateReader.ViewStateUnit right) -> bool
+static ViewStateReader.ViewStateFields.FindInputList(string! html) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+static ViewStateReader.ViewStateFields.FindStateFields(string! html) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
