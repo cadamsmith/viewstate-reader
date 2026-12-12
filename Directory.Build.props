@@ -9,7 +9,7 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
     <!-- Local builds only: the release workflow sets Version from the git tag (v1.2.3 -> 1.2.3). -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>cadamsmith</Authors>
     <Copyright>Copyright (c) 2026 cadamsmith</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
