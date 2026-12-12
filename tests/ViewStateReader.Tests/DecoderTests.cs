@@ -278,6 +278,13 @@ public class DecoderTests
         thread.Start();
         thread.Join();
 
+#if NETFRAMEWORK
+        // .NET Framework may round the stack up to its minimum, so the decode can succeed; it must not crash.
+        if (caught is null)
+        {
+            return;
+        }
+#endif
         caught.ShouldBeOfType<ViewStateFormatException>().Message.ShouldContain("stack");
     }
 
