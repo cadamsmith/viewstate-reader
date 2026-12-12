@@ -101,6 +101,7 @@ public class FuzzTests
 
             var page = html.ToString();
             ViewStateFields.FindInputs(page).ShouldNotBeNull();
+            ViewStateFields.FindInputList(page).ShouldNotBeNull();
             var found = ViewStateFields.FindViewState(page);
             if (found is not null)
             {

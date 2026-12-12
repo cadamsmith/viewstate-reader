@@ -1,1 +1,2 @@
 #nullable enable
+static ViewStateReader.ViewStateFields.FindInputList(string! html) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!

@@ -19,16 +19,36 @@ public static class ViewStateFields
 
     /// <summary>
     /// Every hidden input's value by its name (or id when it has no name), HTML-decoded. Only inputs with
-    /// <c>type="hidden"</c> (in any case) count; when a name repeats, the first one in the page wins.
+    /// <c>type="hidden"</c> (in any case) count; when a name repeats, the first one in the page wins. Use
+    /// <see cref="FindInputList"/> for the inputs in page order.
     /// </summary>
     public static IReadOnlyDictionary<string, string> FindInputs(string html)
+    {
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var field in FindInputList(html))
+        {
+            if (!fields.ContainsKey(field.Key))
+            {
+                fields[field.Key] = field.Value;
+            }
+        }
+
+        return fields;
+    }
+
+    /// <summary>
+    /// Every hidden input as a name/value pair, in page order, repeated names included: the order a browser posts
+    /// them in. The name is the input's <c>name</c>, or its <c>id</c> when it has no name; an input with neither is
+    /// left out. Values are HTML-decoded. Only inputs with <c>type="hidden"</c> (in any case) count.
+    /// </summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> FindInputList(string html)
     {
         if (html is null)
         {
             throw new ArgumentNullException(nameof(html));
         }
 
-        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var fields = new List<KeyValuePair<string, string>>();
         var position = 0;
         while (NextInput(html, ref position, out var type, out var name, out var id, out var value))
         {
@@ -37,10 +57,9 @@ public static class ViewStateFields
                 continue; // a text box, button, check box, …: not page state, and must not shadow a hidden field
             }
 
-            var key = name ?? id;
-            if (key is not null && !fields.ContainsKey(key))
+            if ((name ?? id) is { } key)
             {
-                fields[key] = value ?? string.Empty;
+                fields.Add(new KeyValuePair<string, string>(key, value ?? string.Empty));
             }
         }
 
