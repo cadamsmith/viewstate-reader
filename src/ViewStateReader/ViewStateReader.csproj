@@ -26,10 +26,6 @@
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
-    <PackageReference Include="System.Text.Json" />
-  </ItemGroup>
-
   <ItemGroup>
     <None Include="../../docs/nuget-readme.md" Pack="true" PackagePath="/README.md" />
     <InternalsVisibleTo Include="ViewStateReader.Tests" />

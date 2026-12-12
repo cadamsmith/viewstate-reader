@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <PackageReference Include="System.Text.Json" />
     <Reference Include="System.Web" />
     <Reference Include="System.Drawing" />
   </ItemGroup>

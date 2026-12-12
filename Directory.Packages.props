@@ -2,20 +2,14 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
-  <ItemGroup>
-    <!--
-      The lowest version a netstandard2.0 consumer (a .NET Framework app) is made to take. Kept on the LTS line and at
-      the lowest patch with no known advisory: 10.0.0-10.0.15 carry GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89.
-      Raise it for a security fix, not to follow the latest release; dependabot only proposes patches.
-    -->
-    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
-  </ItemGroup>
   <ItemGroup Label="Build">
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <!-- Tests only (net48 has no System.Text.Json built in). The library has no package dependencies. -->
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

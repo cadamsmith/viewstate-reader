@@ -28,7 +28,8 @@ Console.WriteLine(ViewStateJson.Write(state));
 Bad input throws `ViewStateFormatException` and nothing else; `ViewStateDecoder.TryDecode` returns `false` instead.
 Limits on size, depth and value count are in `ViewStateDecoderOptions`.
 
-Targets `netstandard2.0` (so a .NET Framework 4.8 `IHttpModule` can use it) and `net10.0`.
+Targets `netstandard2.0` (so a .NET Framework 4.8 `IHttpModule` can use it) and `net10.0`, with no package
+dependencies: it adds one DLL to an app, and no binding redirects.
 
 ## Command-line tool
 

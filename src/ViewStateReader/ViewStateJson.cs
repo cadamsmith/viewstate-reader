@@ -1,8 +1,5 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 
 namespace ViewStateReader;
 
@@ -33,43 +30,30 @@ public static class ViewStateJson
             throw new ArgumentNullException(nameof(state));
         }
 
-        using var stream = new MemoryStream();
-        var writerOptions = new JsonWriterOptions
+        var writer = new JsonText();
+        writer.WriteStartObject();
+        writer.WritePropertyName("signature");
+        if (state.Signature.Length == 0)
         {
-            Indented = true,
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-
-            // Each value level takes up to three JSON levels ({"array":{"items":[…]}}), and decoding stops at
-            // ViewStateDecoderOptions.MaxDepthLimit; the writer's default of 1000 is too few.
-            MaxDepth = (ViewStateDecoderOptions.MaxDepthLimit + 2) * 3,
-        };
-        using (var writer = new Utf8JsonWriter(stream, writerOptions))
+            writer.WriteNullValue();
+        }
+        else
         {
             writer.WriteStartObject();
-            writer.WritePropertyName("signature");
-            if (state.Signature.Length == 0)
-            {
-                writer.WriteNullValue();
-            }
-            else
-            {
-                writer.WriteStartObject();
-                writer.WriteNumber("length", state.Signature.Length);
-                writer.WriteString("algorithmGuess", state.SignatureAlgorithmGuess);
-                writer.WriteBoolean("verified", false);
-                writer.WriteEndObject();
-            }
-
-            writer.WritePropertyName("state");
-            WriteNode(writer, state.Root, includeBinary);
+            writer.WriteNumber("length", state.Signature.Length);
+            writer.WriteString("algorithmGuess", state.SignatureAlgorithmGuess);
+            writer.WriteBoolean("verified", false);
             writer.WriteEndObject();
         }
 
-        return Encoding.UTF8.GetString(stream.ToArray());
+        writer.WritePropertyName("state");
+        WriteNode(writer, state.Root, includeBinary);
+        writer.WriteEndObject();
+        return writer.ToString();
     }
 
-    /// <summary>Writes one node. Internal: the writer must allow the depth the decoder can return.</summary>
-    internal static void WriteNode(Utf8JsonWriter writer, ViewStateNode? node, bool includeBinary = false)
+    /// <summary>Writes one node.</summary>
+    internal static void WriteNode(JsonText writer, ViewStateNode? node, bool includeBinary = false)
     {
         if (writer is null)
         {
@@ -211,7 +195,7 @@ public static class ViewStateJson
         }
     }
 
-    private static void Items(Utf8JsonWriter writer, string name, ViewStateNode node, bool includeBinary)
+    private static void Items(JsonText writer, string name, ViewStateNode node, bool includeBinary)
     {
         writer.WriteStartObject();
         writer.WriteStartArray(name);
@@ -224,7 +208,7 @@ public static class ViewStateJson
         writer.WriteEndObject();
     }
 
-    private static void Single(Utf8JsonWriter writer, string name, string value)
+    private static void Single(JsonText writer, string name, string value)
     {
         writer.WriteStartObject();
         writer.WriteString(name, value);
@@ -232,7 +216,7 @@ public static class ViewStateJson
     }
 
     // JSON has no NaN or infinity.
-    private static void WriteNumberOrString(Utf8JsonWriter writer, double value)
+    private static void WriteNumberOrString(JsonText writer, double value)
     {
         if (double.IsNaN(value) || double.IsInfinity(value))
         {

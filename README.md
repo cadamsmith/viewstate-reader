@@ -79,8 +79,8 @@ The token table and how sure each entry is are in [docs/format.md](docs/format.m
 
 ## requirements
 
-`netstandard2.0` (so a .NET Framework 4.8 `IHttpModule` can use it) and `net10.0`. No dependencies on .NET 10;
-`System.Text.Json` 10.0.16 or later on `netstandard2.0`.
+`netstandard2.0` (so a .NET Framework 4.8 `IHttpModule` can use it) and `net10.0`. No package dependencies on
+either, so it adds one DLL to a .NET Framework app and no binding redirects.
 
 ## roadmap
 
