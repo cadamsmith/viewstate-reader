@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -15,6 +16,9 @@ namespace ViewStateReader;
 public static class ViewStateJson
 {
     /// <summary>The decoded state and its signature summary as indented JSON.</summary>
+    /// <exception cref="InsufficientExecutionStackException">
+    /// The state nests too deeply for the calling thread's stack. Decoding on the same thread stops first.
+    /// </exception>
     public static string Write(DecodedViewState state, bool includeBinary = false)
     {
         if (state is null)
@@ -23,7 +27,16 @@ public static class ViewStateJson
         }
 
         using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        var writerOptions = new JsonWriterOptions
+        {
+            Indented = true,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+
+            // Each value level takes up to three JSON levels ({"array":{"items":[…]}}), and decoding stops at
+            // ViewStateDecoderOptions.MaxDepthLimit; the writer's default of 1000 is too few.
+            MaxDepth = (ViewStateDecoderOptions.MaxDepthLimit + 2) * 3,
+        };
+        using (var writer = new Utf8JsonWriter(stream, writerOptions))
         {
             writer.WriteStartObject();
             writer.WritePropertyName("signature");
@@ -61,6 +74,8 @@ public static class ViewStateJson
             writer.WriteNullValue();
             return;
         }
+
+        RuntimeHelpers.EnsureSufficientExecutionStack();
 
         switch (node.Value)
         {

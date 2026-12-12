@@ -234,6 +234,85 @@ public class DecoderTests
     }
 
     [Fact]
+    public void Nesting_up_to_the_highest_depth_limit_decodes_and_writes_json()
+    {
+        var builder = new StateBuilder();
+        for (var i = 0; i < ViewStateDecoderOptions.MaxDepthLimit; i++)
+        {
+            builder.Token(ViewStateToken.Array).TypeRef(0).Int7(1);
+        }
+
+        builder.Token(ViewStateToken.Null);
+        var options = new ViewStateDecoderOptions { MaxDepth = ViewStateDecoderOptions.MaxDepthLimit };
+
+        var json = ViewStateJson.Write(ViewStateDecoder.Decode(builder.ToArray(), options));
+
+        System.Text.Json.JsonDocument.Parse(json, new System.Text.Json.JsonDocumentOptions { MaxDepth = 4000 }).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void A_small_stack_ends_in_a_format_exception_not_a_crash()
+    {
+        var builder = new StateBuilder();
+        for (var i = 0; i < ViewStateDecoderOptions.MaxDepthLimit; i++)
+        {
+            builder.Token(ViewStateToken.Array).TypeRef(0).Int7(1);
+        }
+
+        var bytes = builder.Token(ViewStateToken.Null).ToArray(); // valid, and decodes on a normal stack
+        var options = new ViewStateDecoderOptions { MaxDepth = ViewStateDecoderOptions.MaxDepthLimit };
+        Exception? caught = null;
+        var thread = new Thread(
+            () =>
+            {
+                try
+                {
+                    ViewStateDecoder.Decode(bytes, options);
+                }
+                catch (Exception e)
+                {
+                    caught = e;
+                }
+            },
+            maxStackSize: 64 * 1024);
+        thread.Start();
+        thread.Join();
+
+        caught.ShouldBeOfType<ViewStateFormatException>().Message.ShouldContain("stack");
+    }
+
+    [Theory]
+    [InlineData(nameof(ViewStateDecoderOptions.MaxDepth), 0)]
+    [InlineData(nameof(ViewStateDecoderOptions.MaxDepth), ViewStateDecoderOptions.MaxDepthLimit + 1)]
+    [InlineData(nameof(ViewStateDecoderOptions.MaxNodes), 0)]
+    [InlineData(nameof(ViewStateDecoderOptions.MaxPayloadBytes), 1)]
+    [InlineData(nameof(ViewStateDecoderOptions.MaxPayloadBytes), -1)]
+    public void Options_reject_out_of_range_limits(string property, int value)
+    {
+        var options = new ViewStateDecoderOptions();
+        Action set = property switch
+        {
+            nameof(ViewStateDecoderOptions.MaxDepth) => () => options.MaxDepth = value,
+            nameof(ViewStateDecoderOptions.MaxNodes) => () => options.MaxNodes = value,
+            _ => () => options.MaxPayloadBytes = value,
+        };
+
+        Should.Throw<ArgumentOutOfRangeException>(set).ParamName.ShouldBe(property);
+    }
+
+    [Fact]
+    public void Each_decode_gets_fresh_default_limits()
+    {
+        // There is no shared default instance that one caller could loosen for everyone.
+        typeof(ViewStateDecoderOptions).GetProperty("Default").ShouldBeNull();
+        var bytes = new StateBuilder().Token(ViewStateToken.Pair).Token(ViewStateToken.Pair).Token(ViewStateToken.Null)
+            .Token(ViewStateToken.Null).Token(ViewStateToken.Null).ToArray();
+
+        Should.Throw<ViewStateFormatException>(() => ViewStateDecoder.Decode(bytes, new ViewStateDecoderOptions { MaxDepth = 1 }));
+        ViewStateDecoder.Decode(bytes).Root.Token.ShouldBe(ViewStateToken.Pair);
+    }
+
+    [Fact]
     public void Random_bytes_never_throw_anything_else()
     {
         var random = new Random(20261203);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace ViewStateReader;
@@ -24,6 +25,8 @@ public static class ViewStateDecoder
     private const byte FormatMarker = 0xFF;
     private const byte VersionMarker = 0x01;
 
+    private static readonly ViewStateDecoderOptions Defaults = new();
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
@@ -38,7 +41,7 @@ public static class ViewStateDecoder
             throw new ArgumentNullException(nameof(value));
         }
 
-        options ??= ViewStateDecoderOptions.Default;
+        var limits = new Limits(options ?? Defaults);
         var text = value.Trim();
         if (text.IndexOf('%') >= 0)
         {
@@ -46,10 +49,10 @@ public static class ViewStateDecoder
         }
 
         // Every 4 base64 characters hold 3 bytes: refuse before allocating anything.
-        if ((long)text.Length / 4 * 3 > options.MaxPayloadBytes)
+        if ((long)text.Length / 4 * 3 > limits.MaxPayloadBytes)
         {
             throw new ViewStateFormatException(
-                $"The value is longer than {options.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes once decoded.");
+                $"The value is longer than {limits.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes once decoded.");
         }
 
         byte[] bytes;
@@ -62,7 +65,7 @@ public static class ViewStateDecoder
             throw new ViewStateFormatException("The value is not valid base64.", e);
         }
 
-        return Decode(bytes, options);
+        return Decode(bytes, limits);
     }
 
     /// <summary>Decodes ViewState that has already been base64-decoded.</summary>
@@ -74,11 +77,15 @@ public static class ViewStateDecoder
             throw new ArgumentNullException(nameof(payload));
         }
 
-        options ??= ViewStateDecoderOptions.Default;
-        if (payload.Length > options.MaxPayloadBytes)
+        return Decode(payload, new Limits(options ?? Defaults));
+    }
+
+    private static DecodedViewState Decode(byte[] payload, Limits limits)
+    {
+        if (payload.Length > limits.MaxPayloadBytes)
         {
             throw new ViewStateFormatException(
-                $"The payload is longer than {options.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes.");
+                $"The payload is longer than {limits.MaxPayloadBytes.ToString(CultureInfo.InvariantCulture)} bytes.");
         }
 
         if (payload.Length < 2 || payload[0] != FormatMarker || payload[1] != VersionMarker)
@@ -87,7 +94,7 @@ public static class ViewStateDecoder
                 "Not ObjectStateFormatter ViewState: it does not start with 0xFF 0x01. It may be encrypted, or the .NET 1.x format.");
         }
 
-        var reader = new Reader(payload, 2, options);
+        var reader = new Reader(payload, 2, limits);
         var root = reader.ReadValue(depth: 0);
         var signature = new byte[payload.Length - reader.Position];
         System.Array.Copy(payload, reader.Position, signature, 0, signature.Length);
@@ -111,7 +118,17 @@ public static class ViewStateDecoder
         }
     }
 
-    private sealed class Reader(byte[] bytes, int position, ViewStateDecoderOptions options)
+    /// <summary>The options' values, copied when a decode starts so later changes to the options cannot reach it.</summary>
+    private readonly struct Limits(ViewStateDecoderOptions options)
+    {
+        public int MaxPayloadBytes { get; } = options.MaxPayloadBytes;
+
+        public int MaxDepth { get; } = options.MaxDepth;
+
+        public int MaxNodes { get; } = options.MaxNodes;
+    }
+
+    private sealed class Reader(byte[] bytes, int position, Limits options)
     {
         // ObjectStateFormatter.InitializeDeserializer: the string table is a ring of 255 slots that wraps back to
         // slot 0, and the type table starts with four known types at indexes 0-3 (KnownTypes). The writer never
@@ -131,6 +148,17 @@ public static class ViewStateDecoder
             if (depth > options.MaxDepth)
             {
                 throw Error($"Values nest deeper than {options.MaxDepth.ToString(CultureInfo.InvariantCulture)} levels");
+            }
+
+            // A thread with a small stack (IIS worker threads, for one) could overflow before MaxDepth, and a stack
+            // overflow ends the process.
+            try
+            {
+                RuntimeHelpers.EnsureSufficientExecutionStack();
+            }
+            catch (InsufficientExecutionStackException e)
+            {
+                throw new ViewStateFormatException($"Values nest too deeply for this thread's stack (at byte {position.ToString(CultureInfo.InvariantCulture)})", e);
             }
 
             Count(1);
