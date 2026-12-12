@@ -205,6 +205,17 @@ public class DecoderTests
     }
 
     [Fact]
+    public void TryDecode_takes_bytes_too()
+    {
+        var bytes = new StateBuilder().Token(ViewStateToken.True).ToArray();
+
+        ViewStateDecoder.TryDecode(bytes, out var state).ShouldBeTrue();
+        state.Root.Value.ShouldBe(true); // no null-forgiving needed: NotNullWhen(true)
+        ViewStateDecoder.TryDecode([0x00, 0x01], out var bad).ShouldBeFalse();
+        bad.ShouldBeNull();
+    }
+
+    [Fact]
     public void A_forged_length_does_not_allocate_past_the_input()
     {
         var bytes = new StateBuilder().Token(ViewStateToken.ArrayList).Int7(int.MaxValue).ToArray();

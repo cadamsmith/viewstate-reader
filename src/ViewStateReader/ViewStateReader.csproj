@@ -9,7 +9,19 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsAotCompatible Condition="'$(TargetFramework)' == 'net10.0'">true</IsAotCompatible>
+    <!-- Checks the package: both targets expose the same API (and, once a version ships, no breaks against it). -->
+    <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
+
+  <!--
+    Every public API change shows up in PublicAPI.Unshipped.txt, and the build fails until it is listed there. At a
+    release, move the Unshipped lines into PublicAPI.Shipped.txt.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="System.Text.Json" />

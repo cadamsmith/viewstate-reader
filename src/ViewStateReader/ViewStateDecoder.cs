@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -34,7 +35,12 @@ public static class ViewStateDecoder
     /// whitespace ignored.
     /// </summary>
     /// <exception cref="ViewStateFormatException">The value is not ViewState this library can read.</exception>
-    public static DecodedViewState Decode(string value, ViewStateDecoderOptions? options = null)
+    public static DecodedViewState Decode(string value) => Decode(value, options: null);
+
+    /// <inheritdoc cref="Decode(string)"/>
+    /// <param name="value">The value.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    public static DecodedViewState Decode(string value, ViewStateDecoderOptions? options)
     {
         if (value is null)
         {
@@ -70,7 +76,12 @@ public static class ViewStateDecoder
 
     /// <summary>Decodes ViewState that has already been base64-decoded.</summary>
     /// <exception cref="ViewStateFormatException">The bytes are not ViewState this library can read.</exception>
-    public static DecodedViewState Decode(byte[] payload, ViewStateDecoderOptions? options = null)
+    public static DecodedViewState Decode(byte[] payload) => Decode(payload, options: null);
+
+    /// <inheritdoc cref="Decode(byte[])"/>
+    /// <param name="payload">The bytes.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    public static DecodedViewState Decode(byte[] payload, ViewStateDecoderOptions? options)
     {
         if (payload is null)
         {
@@ -102,13 +113,52 @@ public static class ViewStateDecoder
     }
 
     /// <summary>
-    /// Tries to decode; returns <see langword="false"/> instead of throwing when the value is not readable ViewState.
+    /// Tries to decode a value as it appears in a page or a form post; returns <see langword="false"/> instead of
+    /// throwing when it is not readable ViewState.
     /// </summary>
-    public static bool TryDecode(string value, out DecodedViewState? result, ViewStateDecoderOptions? options = null)
+    public static bool TryDecode(string value, [NotNullWhen(true)] out DecodedViewState? result) =>
+        TryDecode(value, options: null, out result);
+
+    /// <inheritdoc cref="TryDecode(string, out DecodedViewState)"/>
+    /// <param name="value">The value.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    /// <param name="result">The decoded state, or <see langword="null"/> when it returns <see langword="false"/>.</param>
+    public static bool TryDecode(
+        string value,
+        ViewStateDecoderOptions? options,
+        [NotNullWhen(true)] out DecodedViewState? result)
     {
         try
         {
             result = Decode(value, options);
+            return true;
+        }
+        catch (ViewStateFormatException)
+        {
+            result = null;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Tries to decode ViewState that has already been base64-decoded; returns <see langword="false"/> instead of
+    /// throwing when it is not readable ViewState.
+    /// </summary>
+    public static bool TryDecode(byte[] payload, [NotNullWhen(true)] out DecodedViewState? result) =>
+        TryDecode(payload, options: null, out result);
+
+    /// <inheritdoc cref="TryDecode(byte[], out DecodedViewState)"/>
+    /// <param name="payload">The bytes.</param>
+    /// <param name="options">Limits for hostile input; <see langword="null"/> for the defaults.</param>
+    /// <param name="result">The decoded state, or <see langword="null"/> when it returns <see langword="false"/>.</param>
+    public static bool TryDecode(
+        byte[] payload,
+        ViewStateDecoderOptions? options,
+        [NotNullWhen(true)] out DecodedViewState? result)
+    {
+        try
+        {
+            result = Decode(payload, options);
             return true;
         }
         catch (ViewStateFormatException)

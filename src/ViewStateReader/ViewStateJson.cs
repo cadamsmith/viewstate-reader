@@ -19,7 +19,14 @@ public static class ViewStateJson
     /// <exception cref="InsufficientExecutionStackException">
     /// The state nests too deeply for the calling thread's stack. Decoding on the same thread stops first.
     /// </exception>
-    public static string Write(DecodedViewState state, bool includeBinary = false)
+    public static string Write(DecodedViewState state) => Write(state, includeBinary: false);
+
+    /// <inheritdoc cref="Write(DecodedViewState)"/>
+    /// <param name="state">The decoded state.</param>
+    /// <param name="includeBinary">
+    /// Include <c>BinaryFormatter</c> payloads as base64. They are never deserialized, but can hold personal data.
+    /// </param>
+    public static string Write(DecodedViewState state, bool includeBinary)
     {
         if (state is null)
         {
@@ -61,8 +68,8 @@ public static class ViewStateJson
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    /// <summary>Writes one node.</summary>
-    public static void WriteNode(Utf8JsonWriter writer, ViewStateNode? node, bool includeBinary = false)
+    /// <summary>Writes one node. Internal: the writer must allow the depth the decoder can return.</summary>
+    internal static void WriteNode(Utf8JsonWriter writer, ViewStateNode? node, bool includeBinary = false)
     {
         if (writer is null)
         {

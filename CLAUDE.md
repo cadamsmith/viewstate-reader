@@ -27,5 +27,8 @@ dotnet run --project src/ViewStateReader.Cli -- <page.html>
 
 - C# latest, nullable enabled, implicit usings, file-scoped namespaces. Package versions only in
   `Directory.Packages.props`.
+- Public API is tracked in `src/ViewStateReader/PublicAPI.*.txt` (the build fails on an unlisted change). New API goes
+  in `PublicAPI.Unshipped.txt`; at a release, move its lines to `PublicAPI.Shipped.txt`. Overloads, not optional
+  parameters, for public methods.
 - Tests: xUnit v3 + Shouldly. Build test inputs with `StateBuilder`, not opaque base64, unless the input is a captured
   fixture.
