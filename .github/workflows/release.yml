@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v0.1.0-alpha.1 to publish that version of both packages to nuget.org.
+# Push a tag such as v0.1.0 to publish that version of both packages to nuget.org.
 #
 # Publishing uses nuget.org trusted publishing: no API key is stored. Once, before the first release:
 #   1. On nuget.org, Account > Trusted Publishing, add a policy: owner cadamsmith, repository viewstate-reader,

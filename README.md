@@ -21,18 +21,18 @@ var state = ViewStateDecoder.Decode(ViewStateFields.FindViewState(html)!);
 Console.WriteLine(ViewStateJson.Write(state));
 ```
 
-> **Status: early alpha.** The decoder, page-field lookup, JSON output and CLI work on **unencrypted** ViewState
-> only. Most apps on .NET Framework 4.5 or later encrypt theirs; for those, decrypt inside the app first and pass
-> the plain bytes to `ViewStateDecoder.Decode(byte[])`. See
+> **Status: early release (0.x); the API may still change.** The decoder, page-field lookup, JSON output and CLI
+> work on **unencrypted** ViewState only. Most apps on .NET Framework 4.5 or later encrypt theirs; for those, decrypt
+> inside the app first and pass the plain bytes to `ViewStateDecoder.Decode(byte[])`. See
 > [what it reads](#what-it-reads) and the [roadmap](#roadmap).
 
 ## installation
 
-Prerelease packages on NuGet:
+From NuGet:
 
 ```sh
-dotnet add package ViewStateReader --prerelease          # the library
-dotnet tool install -g ViewStateReader.Tool --prerelease # the viewstate command
+dotnet add package ViewStateReader          # the library
+dotnet tool install -g ViewStateReader.Tool # the viewstate command
 ```
 
 Or from source:
