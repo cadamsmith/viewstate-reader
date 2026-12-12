@@ -59,6 +59,8 @@ untrusted input is a known way to run attacker-chosen code.
   limits (`ViewStateDecoderOptions`). Bad input ends in a `ViewStateFormatException`, never a crash, a hang or a huge
   allocation. A fuzz test holds it to that.
 
+Found a way around any of this? Please report it privately: see [SECURITY.md](SECURITY.md).
+
 ## what it reads
 
 - Unencrypted ViewState in the `ObjectStateFormatter` format (`0xFF 0x01`).
